@@ -69,6 +69,8 @@ initialize_project() {
 
   read -r -p "Go module path: " module_path
   [[ "$module_path" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*(/[A-Za-z0-9._~-]+)+$ ]] || die "Go module path is invalid"
+  [[ "$module_path" != *. && "$module_path" != *./* ]] ||
+    die "Go module path is invalid: no path component may end with a dot"
   [[ "$module_path" != "$template_module" ]] || die "Go module path cannot be the template placeholder"
 
   echo ""
