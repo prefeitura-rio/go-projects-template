@@ -28,8 +28,9 @@ module path matters more here than in an API or CLI template. Go refuses to
 depend on a module whose path breaks its rules, even if the library builds, so
 the bootstrap script rejects such a path: the first element needs a dot and no
 uppercase letters (`github.com/<owner>/<repo>`), no element can start with a
-dot, and a version suffix starts at `/v2` (`/v0` and `/v1` do not exist, and
-`/v02` and `/v2.1` are not valid).
+dot or look like a Windows short name (a tilde and digits before the first
+dot, as in `lib~1`), and a version suffix starts at `/v2` (`/v0` and `/v1` do
+not exist, and `/v02` and `/v2.1` are not valid).
 
 ## Project structure
 
