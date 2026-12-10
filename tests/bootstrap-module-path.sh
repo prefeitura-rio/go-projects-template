@@ -84,6 +84,41 @@ for template in api cli library; do
     check_rejected "$template" "$name" "$invalid" "is reserved on Windows"
   done
 
+  # Only the library is distributed by its module path (library/README.md), so
+  # only its bootstrap refuses a path that Go does not accept as a dependency:
+  # `go get` and `require` fail with "malformed module path" on these, although
+  # the library itself builds.
+  if [[ "$template" == library ]]; then
+    # The first path element must be a host name with a dot.
+    for invalid in myorg/qalib localhost/qalib github/prefeitura-rio/library; do
+      check_rejected "$template" "$name" "$invalid" "must contain a dot"
+    done
+
+    # The first path element takes only lowercase letters, digits, dots and hyphens.
+    for invalid in Example.com/qa/library EXAMPLE.COM/qa/library example.COM/qa/library; do
+      check_rejected "$template" "$name" "$invalid" "cannot have uppercase letters"
+    done
+
+    # No path element can start with a dot.
+    for invalid in example.com/.qa/library example.com/qa/.library example.com/qa/library/.x example.com/.git/library; do
+      check_rejected "$template" "$name" "$invalid" "cannot start with a dot"
+    done
+
+    # The /vN suffix of a path is a major version of 2 or higher, with no leading zero and no dot.
+    for invalid in \
+      example.com/qa/library/v0 example.com/qa/library/v1 example.com/qa/library/v00 \
+      example.com/qa/library/v01 example.com/qa/library/v02 example.com/qa/library/v2.1 \
+      example.com/qa/library/v2.0.0 example.com/qa/library/v1.0 example.com/qa/library/v.1 \
+      example.com/v0 example.com/v1; do
+      check_rejected "$template" "$name" "$invalid" "is not a valid major version suffix"
+    done
+
+    # A path element that looks like a Windows short name (before its first dot, a tilde and digits).
+    for invalid in example.com/qa/lib~1 example.com/qa/lib~12.x example.com/~1/library example.com/qa~1/library; do
+      check_rejected "$template" "$name" "$invalid" "looks like a Windows short name"
+    done
+  fi
+
   if (( failed )); then
     continue
   fi
@@ -92,6 +127,16 @@ for template in api cli library; do
   # Names that only look like the reserved ones stay valid: com0, lpt0, com10,
   # lpt10, a reserved name inside a longer word, or after the first dot.
   check_accepted "$template" "$name" "example.com/qa/auxiliar/conta/com0/lpt0/com10/lpt10/aux-api/aux_/x.aux"
+  if [[ "$template" == library ]]; then
+    # Paths that only look like the ones the library refuses stay valid: a
+    # hyphen and digits in the host, uppercase letters after the first element,
+    # v0, v1 and dotted versions that are not the last element, a tilde without
+    # digits after it or with them after the first dot, and a last element that
+    # is v10 or just v, not a /v0, /v1 or dotted suffix.
+    check_accepted "$template" "$name" "my-host1.example-site.com.br/qa/library"
+    check_accepted "$template" "$name" "example.com/Qa/v1/v0/v01/v2.1/lib~/a~b1/foo.bar~1/libv2/v2x/v-2/v/x.v1/v10"
+    check_accepted "$template" "$name" "example.com/qa/library/v"
+  fi
   printf 'PASS %s: rejected invalid module paths without changes\n' "$template"
 done
 

@@ -51,6 +51,47 @@ reject_reserved_windows_names() {
   done
 }
 
+# A library is imported by its module path. Go refuses to depend on a module
+# whose path breaks the rules below (go get and require fail with "malformed
+# module path"), although the library itself builds. They are the module path
+# rules of Go that the checks in initialize_project do not cover:
+#   - the first element has a dot and no uppercase letters;
+#   - no element starts with a dot;
+#   - no element ends with a tilde and digits before its first dot, which would
+#     look like a Windows short name;
+#   - a last element that looks like a version (v, digits and dots) is a major
+#     version of 2 or higher, with no leading zero and no dot: v0 and v1 take
+#     no suffix.
+# This check cannot call go: the toolchain is installed after this step.
+reject_unimportable_module_path() {
+  local first="${1%%/*}"
+  local last="${1##*/}"
+  local short_name_pattern='~[0-9]+$'
+  local version_like_pattern='^v[0-9.]+$'
+  local major_version_pattern='^v([2-9]|[1-9][0-9]+)$'
+  local element
+  local elements
+  local name
+
+  [[ "$first" == *.* ]] ||
+    die "Go module path is invalid: the first path element \"$first\" must contain a dot (as in github.com/<owner>/<repo>), or no other module can import the library"
+  [[ "$first" != *[[:upper:]]* ]] ||
+    die "Go module path is invalid: the first path element \"$first\" cannot have uppercase letters, or no other module can import the library"
+
+  IFS=/ read -r -a elements <<< "$1"
+  for element in "${elements[@]}"; do
+    [[ "$element" != .* ]] ||
+      die "Go module path is invalid: path element \"$element\" cannot start with a dot, or no other module can import the library"
+    name="${element%%.*}"
+    [[ ! "$name" =~ $short_name_pattern ]] ||
+      die "Go module path is invalid: path element \"$element\" looks like a Windows short name (before its first dot, it cannot end with a tilde and digits)"
+  done
+
+  if [[ "$last" =~ $version_like_pattern && ! "$last" =~ $major_version_pattern ]]; then
+    die "Go module path is invalid: \"/$last\" is not a valid major version suffix (v0 and v1 take no suffix; from v2 on, use /v2, /v3, ... with no leading zero and no dot)"
+  fi
+}
+
 initialize_project() {
   local template_module="github.com/prefeitura-rio/go-library-template"
   local package_name
@@ -89,6 +130,7 @@ initialize_project() {
   [[ "$module_path" != *. && "$module_path" != *./* ]] ||
     die "Go module path is invalid: no path component may end with a dot"
   reject_reserved_windows_names "$module_path"
+  reject_unimportable_module_path "$module_path"
   [[ "$module_path" != "$template_module" ]] || die "Go module path cannot be the template placeholder"
 
   echo ""
