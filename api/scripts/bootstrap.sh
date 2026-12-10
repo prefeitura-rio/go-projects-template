@@ -34,6 +34,23 @@ confirm_initialization() {
   fi
 }
 
+# Go refuses a module path element whose name, up to the first dot, is a
+# reserved Windows device name (case-insensitive), for example aux or nul.x.
+# This check cannot call go: the toolchain is installed after this step.
+reject_reserved_windows_names() {
+  local element
+  local elements
+
+  IFS=/ read -r -a elements <<< "$1"
+  for element in "${elements[@]}"; do
+    case "${element%%.*}" in
+      [Cc][Oo][Nn] | [Pp][Rr][Nn] | [Aa][Uu][Xx] | [Nn][Uu][Ll] | [Cc][Oo][Mm][1-9] | [Ll][Pp][Tt][1-9])
+        die "Go module path is invalid: path element \"$element\" is reserved on Windows (con, prn, aux, nul, com1-com9, lpt1-lpt9, with or without an extension)"
+        ;;
+    esac
+  done
+}
+
 initialize_project() {
   local template_module="github.com/prefeitura-rio/go-projects-template"
   local project_name
@@ -55,6 +72,7 @@ initialize_project() {
   [[ "$module_path" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*(/[A-Za-z0-9._~-]+)+$ ]] || die "Go module path is invalid"
   [[ "$module_path" != *. && "$module_path" != *./* ]] ||
     die "Go module path is invalid: no path component may end with a dot"
+  reject_reserved_windows_names "$module_path"
   [[ "$module_path" != "$template_module" ]] || die "Go module path cannot be the template placeholder"
 
   echo ""
