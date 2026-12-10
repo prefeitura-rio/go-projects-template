@@ -53,7 +53,9 @@ This has two benefits:
 ## Output streams and exit codes
 
 `stdout` is for the output of the command; `stderr` is for diagnostics. The
-template follows the conventions of the `flag` package:
+exit codes follow the `flag` package (`0` for help, `2` for a usage error).
+Unlike the default of `flag`, the usage requested with `-h` goes to `stdout`,
+so `mycli -h | less` works:
 
 | Invocation | stdout | stderr | Exit code |
 |---|---|---|---|
