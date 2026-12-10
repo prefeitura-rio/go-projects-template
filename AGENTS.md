@@ -11,7 +11,7 @@ script, so treat every directory as a separate project:
 | Template | What it is | Module (placeholder) |
 |---|---|---|
 | `api/` | HTTP REST API (stdlib `net/http`) | `github.com/prefeitura-rio/go-projects-template` |
-| `cli/` | Command-line tool (stdlib `flag`, testable `Run(args, out)`) | `github.com/prefeitura-rio/go-cli-template` |
+| `cli/` | Command-line tool (stdlib `flag`, testable `Run(args, stdout, stderr)`) | `github.com/prefeitura-rio/go-cli-template` |
 | `library/` | Importable Go package | `github.com/prefeitura-rio/go-library-template` |
 
 - Each template has its own `go.mod` (Go 1.26), `devenv.nix`, `.golangci.yml`,
