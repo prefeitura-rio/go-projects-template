@@ -6,7 +6,15 @@ Guidance for coding agents working in this project.
 
 Command-line tool built on the standard library `flag`. The entry point is
 in `cmd/`; the logic is in `internal/cli`, behind a testable
-`Run(args, out)`.
+`Run(args, stdout, stderr)`.
+
+- Output of the command goes to `stdout`; usage errors and their usage text
+  go to `stderr`. `-h`, `-help` and `--help` print the usage to `stdout` and
+  succeed.
+- Exit codes (set by `main` through `cli.ExitCode`): `0` success (help
+  included), `1` failure, `2` invalid command line (`cli.ErrUsage`, already
+  reported by `Run`, so `main` does not print it again). Keep tests of the
+  usage behaviour on `Run` and `ExitCode`; they need no subprocess.
 
 - Go 1.26 (`go.mod`). The toolchain and every tool below come from devenv
   (`devenv.nix`); they are not required to be installed globally.

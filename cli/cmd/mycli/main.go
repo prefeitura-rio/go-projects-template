@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
 
@@ -8,8 +9,10 @@ import (
 )
 
 func main() {
-	if err := cli.Run(os.Args[1:], os.Stdout); err != nil {
+	err := cli.Run(os.Args[1:], os.Stdout, os.Stderr)
+	// Run already reported a usage error; print any other failure.
+	if err != nil && !errors.Is(err, cli.ErrUsage) {
 		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
 	}
+	os.Exit(cli.ExitCode(err))
 }

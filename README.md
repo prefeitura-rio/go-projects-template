@@ -10,7 +10,7 @@ relevant subdirectory into a new repository root and start building.
 |---|---|---|
 | [`api/`](./api/) | HTTP REST API | stdlib `net/http`, Go 1.26 |
 | [`library/`](./library/) | Importable Go package | GitHub module path distribution |
-| [`cli/`](./cli/) | Command-line tool | stdlib `flag`, testable `Run(args, out)` |
+| [`cli/`](./cli/) | Command-line tool | stdlib `flag`, testable `Run(args, stdout, stderr)` |
 
 ## What every template shares
 

@@ -19,10 +19,10 @@ contents of this directory into a new repository root and start building.
 ```
 cmd/
 └── mycli/
-    └── main.go            # Entry point: os.Args, os.Stdout, os.Exit
+    └── main.go            # Entry point: os.Args, os.Stdout, os.Stderr, os.Exit
 internal/
 └── cli/
-    ├── cli.go             # Run(args, out) — all command logic
+    ├── cli.go             # Run(args, stdout, stderr) — all command logic
     └── cli_test.go        # Tests using bytes.Buffer — no real IO
 go.mod
 devenv.nix
@@ -39,16 +39,38 @@ concerns to the rest of the program. All behaviour lives in `internal/cli`,
 which exposes a single function:
 
 ```go
-func Run(args []string, out io.Writer) error
+func Run(args []string, stdout, stderr io.Writer) error
 ```
 
 This has two benefits:
 
 - **Testability without subprocesses**: tests call `Run` directly with a
-  `bytes.Buffer` instead of building the binary and executing it. The test
-  never opens a real process, socket, or terminal.
-- **Main stays dumb**: exit codes, `os.Args`, and `os.Stdout` are the only
-  concerns in `main`. Error handling is delegated back to the caller.
+  `bytes.Buffer` per stream instead of building the binary and executing it.
+  The test never opens a real process, socket, or terminal.
+- **Main stays dumb**: exit codes, `os.Args`, `os.Stdout` and `os.Stderr` are
+  the only concerns in `main`. Error handling is delegated back to the caller.
+
+## Output streams and exit codes
+
+`stdout` is for the output of the command; `stderr` is for diagnostics. The
+exit codes follow the `flag` package (`0` for help, `2` for a usage error).
+Unlike the default of `flag`, the usage requested with `-h` goes to `stdout`,
+so `mycli -h | less` works:
+
+| Invocation | stdout | stderr | Exit code |
+|---|---|---|---|
+| `mycli`, `mycli -name x` | the greeting | — | `0` |
+| `mycli -h`, `-help`, `--help` | the usage | — | `0` |
+| `mycli -x` (invalid flag or value) | — | the message, once, then the usage | `2` |
+| any other error returned by `Run` | — | the error | `1` |
+
+`Run` itself does not exit: it returns `nil` for success and help, an error
+that matches `cli.ErrUsage` for an invalid command line (after writing the
+message and the usage to `stderr`), or any other error. `main` prints the
+errors that are not `cli.ErrUsage` and exits with `cli.ExitCode(err)`. When
+you add commands, return plain errors for failures; for a usage mistake that
+the `flag` package does not catch, write the message to `stderr` yourself and
+return an error that wraps `cli.ErrUsage`.
 
 ## Why stdlib `flag` and not a framework
 
